@@ -1,5 +1,3 @@
-# Vital Replay Viewer desktop update source v0.1.4
+# Vital Replay Viewer desktop update source v0.1.5
 
-Exact decoded source files for the published update overlay, not a standalone installer. v0.1.4 fixes a script initialization-order regression in v0.1.3 that prevented the Map button and its controls from being wired up. Landing review initialization waits for DOMContentLoaded, after app.js has defined its shared helpers. The existing 11-file updater contract is unchanged.
-
-Install via Viewer → Check for updates.
+Update overlay, not a standalone installer. v0.1.5 imports explicitly supplied registration teammate records and team IDs, resolves claims using registered teammates, diagnoses identity conflicts, ranks observed landing candidates without auto-assigning them, distinguishes overlapping and multi-team areas, and labels trajectory-only touchdown estimates separately from flag-supported positions. The live Vital snapshot schema is not verified; unsupported registration fields leave claims unresolved. Re-import the lobby map after updating. Use Viewer → Check for updates.

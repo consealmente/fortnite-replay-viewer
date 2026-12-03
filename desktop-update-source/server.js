@@ -6,6 +6,31 @@ const routes = require('./src/routes');
 const { attachUser, hasUsers, seedAdminFromEnv } = require('./src/auth');
 const { DATA_DIR } = require('./src/paths');
 
+function extractVitalClaims(payload){
+ const players=payload.players;
+ const person=p=>{
+  if(!p||typeof p!=='object')return null;
+  const id=typeof p.epicId==='string'?p.epicId:typeof p.epicAccountId==='string'?p.epicAccountId:'';
+  const name=typeof p.epicName==='string'?p.epicName:typeof p.displayName==='string'?p.displayName:'';
+  return id||name?{id,name}:null;
+ };
+ const teamId=p=>{const v=p?.registeredTeamId??p?.teamId??p?.team?.id;return typeof v==='string'||typeof v==='number'?String(v):null};
+ const memberLists=p=>[p?.teammates,p?.teamMembers,p?.team?.members,p?.team?.players].filter(Array.isArray);
+ const teams=Array.isArray(payload.teams)?payload.teams:[];
+ const claims=players.filter(p=>p.marked).map(p=>{
+  const id=teamId(p);const people=[];
+  for(const a of memberLists(p))people.push(...a);
+  if(id!==null){
+   people.push(...players.filter(q=>q!==p&&teamId(q)===id));
+   for(const t of teams){if(String(t.id??t.teamId??'')===id){for(const a of [t.members,t.players])if(Array.isArray(a))people.push(...a)}}
+  }
+  const owner=person(p)||{id:'',name:''};const seen=new Set([JSON.stringify(owner)]);
+  const members=people.map(person).filter(q=>{if(!q)return false;const k=JSON.stringify(q);if(seen.has(k))return false;seen.add(k);return true});
+  return {...owner,shape:p.marker?.type==='SHAPE'?p.marker.coordinates:null,members,registrationTeamId:id};
+ });
+ return {name:payload.mapInfo?.name,claims,registration:{claimsWithMembers:claims.filter(c=>c.members.length).length,total:claims.length}};
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -41,9 +66,7 @@ if (process.env.FN2D_DESKTOP === '1') {
       if (!response.ok) return res.status(502).json({error:'Vital could not provide this lobby.'});
       const {payload} = await response.json();
       if (!Array.isArray(payload?.players)) return res.status(422).json({error:'No assignment list available.'});
-      res.json({ name: payload.mapInfo?.name, claims: payload.players.filter(p => p.marked).map(p => ({
-        id:p.epicId, name:p.epicName, shape:p.marker?.type === 'SHAPE' ? p.marker.coordinates : null
-      })) });
+      res.json(extractVitalClaims(payload));
     } catch { res.status(502).json({error:'Could not load the Vital map. Check the link and try again.'}); }
   });
 }
