@@ -1,6 +1,6 @@
 'use strict';
 let landingSides=null, landView=null, landSelection=null, landTab='teams', landDrag=null, landLastCode=null, landRenderPoints=[];
-const landSVG=()=>$('land-plot');
+const landSVG=()=>document.getElementById('land-plot');
 const landNode=(tag,attrs={},parent=landSVG())=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n};
 function landEl(tag,cls,txt,parent){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;if(parent)parent.append(n);return n}
 function landBtn(parent,label,handler,cls=''){const n=landEl('button',cls,label,parent);n.type='button';n.onclick=handler;return n}
@@ -91,13 +91,14 @@ function landDraw(){
 }
 function openWkeyLandings(w){jumpToKill(w.e,w.tc-4,w.A);$('land-outside').checked=false;landingSides=[w.A,w.B];landSelection=null;landView=null;landTab='teams';openLandingMap()}
 function openLandingMap(){
- if(!model?.roster)return;const dialog=$('land-dialog');const fresh=!dialog.open||landLastCode!==model.__code;
+ if(!model?.roster){showToast('Open a replay before using the landing map.');return;}const dialog=$('land-dialog');const fresh=!dialog.open||landLastCode!==model.__code;
  if(fresh){landLastCode=model.__code;landView=null;landSelection=null;$('land-search').value='';if(!dialog.open){setPlaying(false);dialog.showModal()}}
  $('land-title').textContent=landingSides?'W-key · team landings':'Landing review';$('land-outside').disabled=!dropReview;
  if(!dropReview)$('land-outside').checked=false;
  landRenderSummary();landRenderList();landRenderSelection();landDraw();
  if(!landView){landFit();if(landingSides&&landRenderPoints.length)landFocus(landRenderPoints.map(({x,y})=>[x,y]));}
 }
+function initializeLandingReview() {
 const ls=landSVG();
 ls.addEventListener('wheel',e=>{e.preventDefault();landZoom(Math.exp(Math.max(-350,Math.min(350,e.deltaY))*.0025),landClient(e))},{passive:false});
 ls.addEventListener('pointerdown',e=>{if(e.button!==0)return;landDrag={x:e.clientX,y:e.clientY,v:{...landView},target:e.target,moved:false,id:e.pointerId};ls.setPointerCapture(e.pointerId)});
@@ -112,3 +113,8 @@ $('land-outside').onchange=()=>{landRenderList();landDraw()};
 $('land-labels').onchange=landDraw;
 $('land-search').oninput=()=>{landRenderList();landDraw()};
 for(const tab of document.querySelectorAll('[data-land-tab]'))tab.onclick=()=>{landTab=tab.dataset.landTab;landRenderList()};
+
+}
+// app.js defines the shared DOM helper and replay state after this script loads.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeLandingReview, {once:true});
+else initializeLandingReview();

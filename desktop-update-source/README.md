@@ -1,5 +1,5 @@
-# Vital Replay Viewer desktop update source v0.1.3
+# Vital Replay Viewer desktop update source v0.1.4
 
-Exact decoded source files for the latest update overlay. Not a complete standalone installer. v0.1.3 adds an interactive landing map, zoom/pan, clickable claims and player dots, team cards, safe normalized roster matching, manual team overrides, separate contested/unknown/outside counts and claim diagnostics. The unchanged 11-file updater contract remains compatible with v0.1.2.
+Exact decoded source files for the published update overlay, not a standalone installer. v0.1.4 fixes a script initialization-order regression in v0.1.3 that prevented the Map button and its controls from being wired up. Landing review initialization waits for DOMContentLoaded, after app.js has defined its shared helpers. The existing 11-file updater contract is unchanged.
 
-Use Viewer → Check for updates to install the published release. The full Windows app runtime is not included in this repository.
+Install via Viewer → Check for updates.
