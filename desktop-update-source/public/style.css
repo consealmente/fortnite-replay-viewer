@@ -576,3 +576,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wk-panel .kg-events {padding:2px 4px 3px 10px;border-left:2px solid #516984;margin-left:6px;}
 .wk-panel .kg.future {opacity:.88;} .wk-panel .gr-body {min-height:100px;}
 @media(max-width:640px){.land-layout{grid-template-columns:1fr;}#land-plot{height:45vh;}.land-layout aside{max-height:28vh;}}
+
+/* v0.1.3 — landing review workspace */
+#land-dialog{box-sizing:border-box;width:min(1500px,96vw);max-width:96vw;height:min(900px,92vh);max-height:92vh;padding:0;overflow:hidden;background:#0d1420;border:1px solid #35435a;border-radius:18px;box-shadow:0 24px 90px #0009}
+#land-dialog[open]{display:flex;flex-direction:column}
+#land-dialog .land-header{padding:15px 20px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #263449;background:#141e2d;flex:none}
+.land-header>div{margin-right:auto;display:grid;gap:4px}.land-header small{font-size:10px;letter-spacing:.13em;color:#91a5bd}.land-header strong{font-size:20px!important}
+#land-dialog .land-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,390px);gap:0;min-height:0;flex:1;overflow:hidden}
+.land-map-panel{min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px;background:#0a101a;gap:8px}
+.land-map-bar,.land-legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:#a3b5ca}
+.land-map-stage{position:relative;min-height:0;flex:1;overflow:hidden;border:1px solid #26354b;border-radius:12px;background:#071321}
+#land-dialog #land-plot{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab;background:#0a263e}
+#land-plot.dragging{cursor:grabbing}.land-claim-shape,.land-dot{cursor:pointer}.land-dot:hover circle:first-child{stroke:#fff;stroke-width:3}.land-claim-shape:hover{fill-opacity:.24}
+.land-map-controls{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:5px;background:#0b1322ee;padding:5px;border-radius:10px;border:1px solid #33435a}.land-map-controls button{min-width:34px;font-size:15px}.land-map-controls span{min-width:42px;text-align:center;font-size:12px;color:#e7edf5}
+#land-dialog .land-sidebar{max-height:none;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px;border-left:1px solid #263449;background:#101925;box-sizing:border-box}
+.land-import,.land-selection{display:grid;gap:9px;flex:none;padding:12px;border:1px solid #2c3b50;border-radius:12px;background:#152131}.land-selection[hidden]{display:none}
+.land-import-head,.land-selection-head,.land-team-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.land-import-row{display:flex;gap:7px}.land-import-row input{min-width:0;flex:1}.land-toggles{display:flex;gap:12px;flex-wrap:wrap;color:#aebed0;font-size:12px}
+#land-dialog .land-primary{background:#f4c660;color:#171c25;font-weight:700;border-color:#f4c660}#land-dialog .land-primary:hover{background:#ffe096}
+#land-dialog #drop-status{margin:0;font-size:12px;color:#a8b9ce;line-height:1.4}
+.land-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.land-stat{display:grid;gap:4px;background:#0d1725;border:1px solid #29384d;border-radius:8px;padding:8px;min-width:0}.land-stat strong{font-size:19px;color:#edf5ff}.land-stat small{color:#9bacbf;font-size:10px}
+.land-list-tools{display:grid;gap:7px;flex:none}.land-tabs{display:flex;gap:4px;background:#0a111d;padding:4px;border-radius:9px}.land-tabs button{flex:1}#land-dialog .land-tabs button.active{background:#32445d;border-color:#6681a3;color:#fff}
+#land-dialog #land-roster{display:grid;gap:9px;min-height:0;flex:none;overflow:visible}.land-team-card{border:1px solid #2d3c51;border-radius:11px;padding:10px;background:#152131;display:grid;gap:6px}.land-team-head strong{font-size:14px}
+.land-player{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;border-top:1px solid #2a384b;padding:7px 0}.land-player>.land-muted:last-child,.land-player>.land-badges{grid-column:1/-1}
+#land-dialog .land-player-name{padding:4px 0;border:0;background:transparent;font-weight:700;color:#edf4ff;text-align:left;overflow-wrap:anywhere}#land-dialog .land-player-name:hover{color:#f4c660}
+.land-muted{color:#a8b9ce;font-size:11px;line-height:1.45;overflow-wrap:anywhere}.land-badges{display:flex;gap:4px;flex-wrap:wrap}.land-badge{display:inline-block;border:1px solid #3b4c62;background:#26364a;color:#c8d5e5;border-radius:5px;padding:3px 6px;font-size:10px;width:fit-content}.land-badge.inside{color:#8ce5b0;background:#193c31;border-color:#2d6c50}.land-badge.outside{color:#ffb1ac;background:#42292f;border-color:#82464b}.land-badge.contested{color:#ffcb99;background:#453120;border-color:#865f37}.land-badge.unknown{color:#d0bde5}.land-selection h3,.land-selection p{margin:0}.land-selection .land-occupant{display:flex;align-items:center;justify-content:space-between;gap:6px}.land-occupant button,.land-near{overflow-wrap:anywhere;text-align:left}.land-assign{max-width:100%;background:#0e1724;color:#e0ecfa;border:1px solid #3b4f68;border-radius:6px;padding:6px}.land-empty{padding:14px;color:#a8b9ce;font-size:12px;text-align:center}
+@media(max-width:760px){#land-dialog .land-layout{grid-template-columns:1fr;grid-template-rows:minmax(220px,1fr) minmax(200px,1fr)}#land-dialog .land-sidebar{border-left:0;border-top:1px solid #263449}.land-map-bar{font-size:10px}}

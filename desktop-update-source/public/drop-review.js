@@ -45,64 +45,79 @@ function touchdown(p) {
   }
   return null;
 }
-function normalizedEpicId(raw) {
-  const id = String(raw || '').trim().toLowerCase();
-  return /^[0-9a-f]{32}$/.test(id) || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)
-    ? id.replaceAll('-', '') : '';
+function normalizedEpicId(raw){const id=String(raw||"").trim().toLowerCase();return /^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(id)?id.replaceAll("-",""):""}
+function normalizedName(raw){return String(raw||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().replace(/\s+/g," ").toLowerCase()}
+function dropTeamKey(p,solo){return !solo&&p.team!=null&&p.team>=0?"t:"+p.team:"p:"+p.id}
+function resolveDropClaim(claim,roster,solo){
+ const id=normalizedEpicId(claim.id),name=normalizedName(claim.name);
+ const result=(matches,method)=>{const keys=[...new Set(matches.map(p=>dropTeamKey(p,solo)))];return keys.length===1?{key:keys[0],method,reason:null}: {key:null,method:null,reason:keys.length>1?"Ambiguous roster match":"No roster match"}};
+ if(id){const matches=roster.filter(p=>normalizedEpicId(p.epicId)===id);if(matches.length)return result(matches,"Epic ID")}
+ if(!name)return {key:null,method:null,reason:"No usable owner name or ID"};
+ const matches=roster.filter(p=>normalizedName(p.name)===name);
+ if(!matches.length)return {key:null,method:null,reason:"Owner not found in replay"};
+ if(id&&matches.some(p=>normalizedEpicId(p.epicId)&&normalizedEpicId(p.epicId)!==id))return {key:null,method:null,reason:"Name matches, but Epic IDs conflict"};
+ return result(matches,"Normalized name");
 }
-function matchClaim(claim, roster) {
-  const id = normalizedEpicId(claim.id);
-  if (id) {
-    const exact = roster.filter(player => normalizedEpicId(player.epicId) === id);
-    if (exact.length) return exact;
-  }
-  const name = (claim.name || '').trim().toLowerCase();
-  return roster.filter(player => name && (!id || !normalizedEpicId(player.epicId))
-    && player.name.trim().toLowerCase() === name);
+function classifyDrop(assigned,landed,sample){
+ if(!sample)return "unknown";
+ if(!assigned.length)return "unassigned";
+ if(assigned.some(a=>landed.includes(a)))return "inside";
+ return "outside";
+}
+let dropReview = null;
+let dropData = null;
+let dropManual = {};
+function dropManualKey(data) {
+  return 'vital-drop-manual:'+model.__code+':'+JSON.stringify([data.name,data.claims.map(c=>[c.id,c.name,c.shape])]);
+}
+function setManualDrop(index,key) {
+  if (!dropData) return;
+  if(key) dropManual[index]=key; else delete dropManual[index];
+  try { localStorage.setItem(dropManualKey(dropData),JSON.stringify(dropManual)); } catch {}
+  showDropMap(dropData);
 }
 function showDropMap(data) {
-  const box=$('drop-results');
-  box.replaceChildren(); dropShapes=[]; outsideDropPlayers.clear();
-  if (!data) { $('drop-status').textContent=''; return; }
-  const teams = new Map();
-  const areas=[];
-  const notes=[];
-  let matched=0;
-  for (const claim of data.claims) {
-    const valid=Array.isArray(claim.shape) && claim.shape.length>=3 && claim.shape.every(pair=>
-      Array.isArray(pair) && pair.length===2 && pair.every(Number.isFinite));
-    const poly=valid ? claim.shape.map(dropWorld) : null;
-
-    const matches = matchClaim(claim, model.roster);
-    if (poly) {
-      dropShapes.push(poly);
-      const team = matches.length === 1 ? matches[0].team : null;
-      const owner = claim.name || claim.id || 'Unnamed claim';
-      areas.push({poly, owner: team != null && team >= 0 ? owner + ' (Team ' + team + ')' : owner});
-    }
-    if (matches.length!==1 || !poly) { notes.push((claim.name||'Unnamed claim')+' · '+(!poly?'no area boundary':'unmatched claim')); continue; }
-    const p=matches[0], group=!model.isSolo && p.team!=null && p.team>=0 ? model.teams.get(p.team) : [p];
-    const key=group[0].id;
-    if (!teams.has(key)) teams.set(key,{group,polys:[],names:[]});
-    teams.get(key).polys.push(poly); teams.get(key).names.push(claim.name); matched++;
+  dropData=data;
+  dropShapes=[]; outsideDropPlayers.clear(); dropReview=null;
+  if(!data) {
+    dropManual={}; $('drop-status').textContent='Import a Vital lobby map to review assignments.';
+    if($('land-dialog').open) openLandingMap();
+    return;
   }
-  $('drop-status').textContent=data.name+' · '+matched+'/'+data.claims.length+' claims matched. Verify map alignment and lobby before ruling.';
-  for (const {group,polys,names} of teams.values()) for (const p of group) {
+  try { dropManual=JSON.parse(localStorage.getItem(dropManualKey(data))||'{}'); } catch { dropManual={}; }
+  const groups=new Map();
+  for(const p of model.roster) {
+    const key=dropTeamKey(p,model.isSolo);
+    if(!groups.has(key)) groups.set(key,{key,team:p.team,players:[],claims:[]});
+    groups.get(key).players.push(p);
+  }
+  const claims=data.claims.map((claim,index)=>{
+    const valid=Array.isArray(claim.shape)&&claim.shape.length>=3&&claim.shape.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite));
+    const poly=valid?claim.shape.map(dropWorld):null;
+    const auto=resolveDropClaim(claim,model.roster,model.isSolo);
+    const manual=groups.has(dropManual[index])?dropManual[index]:null;
+    const key=manual||auto.key;
+    const area={index,owner:claim.name||claim.id||'Unnamed claim',poly,key,method:manual?'Manual team assignment':auto.method,reason:!poly?'Missing or invalid boundary':!key?auto.reason:null,manual:!!manual,occupants:[]};
+    if(poly) dropShapes.push(poly);
+    if(poly&&key) groups.get(key).claims.push(area);
+    return area;
+  });
+  const players=new Map();
+  for(const group of groups.values()) for(const p of group.players) {
     const s=touchdown(p);
-    const outside = s && polys.length === 1 && !containsLanding(polys[0],s[1],s[2]);
-    if (outside) outsideDropPlayers.add(p.id);
-    const label=!s?'Landing unknown':polys.length>1?'Multiple claims · verify':outside?'Outside claim · review':'Inside claim';
-    const el=document.createElement(s?'button':'p');
-    const owners = s ? areas.filter(area => containsLanding(area.poly,s[1],s[2])).map(area => area.owner) : [];
-    let destination='Touchdown unknown';
-    if (s) destination=owners.length>1 ? 'Overlapping claims: '+owners.join(' / ') :
-      owners.length===1 ? 'Landed in: '+owners[0] : 'Outside all mapped claims';
-    el.textContent=p.name+' · '+label+(s?' · '+fmtGriefTime(gameClock(s[0])):'')+' · Assigned: '+names.join(' / ')+' · '+destination;
-    if (s) el.onclick=()=>{ $('land-dialog').close(); selectPlayer(p); play.t=s[0]; play.follow=p; syncFollowBtn(); holdCam=true; camTween=null; framePending=false; cam.x=s[1];cam.y=s[2];cam.zoom=Math.max(cam.zoom,KILL_ZOOM); };
-    box.append(el);
+    const landed=s?claims.filter(c=>c.poly&&containsLanding(c.poly,s[1],s[2])):[];
+    const state=classifyDrop(group.claims,landed,s);
+    const row={p,s,key:group.key,assigned:group.claims,landed,state,contested:false};
+    players.set(p.id,row);
+    for(const c of landed)c.occupants.push(row);
+    if(state==='outside')outsideDropPlayers.add(p.id);
   }
-  if ($('land-dialog').open) openLandingMap();
-  for(const note of notes){const el=document.createElement('p');el.textContent=note;box.append(el);}
+  for(const c of claims)c.contested=new Set(c.occupants.map(r=>r.key)).size>1;
+  for(const r of players.values())r.contested=r.landed.some(c=>c.contested);
+  dropReview={data,claims,groups,players};
+  const matched=claims.filter(c=>c.poly&&c.key).length;
+  $('drop-status').textContent=(data.name||'Vital lobby')+' · '+matched+'/'+claims.length+' claims matched. Verify lobby and map alignment.';
+  if($('land-dialog').open)openLandingMap();
 }
 function restoreDropMap() {
   $('land-outside').checked=false;
